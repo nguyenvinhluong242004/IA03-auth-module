@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { useAuth } from '../context/AuthContext';
+import { userAPI } from '../services/api';
 
 function Login() {
   const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
   const navigate = useNavigate();
   const { login } = useAuth();
   
@@ -16,20 +18,34 @@ function Login() {
 
   const onSubmit = async (data) => {
     setIsLoading(true);
+    setErrorMessage('');
     
-    // Simulate API call
-    setTimeout(() => {
-      // Mock user data - in real app, this would come from backend
-      const mockUser = {
-        id: Math.random().toString(36).substr(2, 9),
+    try {
+      // Call login API
+      const response = await userAPI.login({
         email: data.email,
-        createdAt: new Date().toISOString(),
-      };
+        password: data.password,
+      });
       
-      login(mockUser);
-      setIsLoading(false);
+      // If login successful, update auth context
+      login(response.user);
+      
+      // Navigate to dashboard
       navigate('/dashboard');
-    }, 1000);
+    } catch (error) {
+      console.error('Login error:', error);
+      
+      // Handle error messages
+      if (error.response?.data?.message) {
+        setErrorMessage(error.response.data.message);
+      } else if (error.response?.status === 401) {
+        setErrorMessage('Invalid email or password');
+      } else {
+        setErrorMessage('An error occurred during login. Please try again.');
+      }
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -42,18 +58,45 @@ function Login() {
             <p className="text-gray-600">Login to your account</p>
           </div>
 
-          {/* Info Banner */}
+          {/* Info Banner with Demo Credentials */}
           <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
             <div className="flex items-start">
               <span className="text-2xl mr-3">ℹ️</span>
-              <div>
-                <p className="text-blue-800 font-medium">Demo Mode</p>
-                <p className="text-blue-600 text-sm mt-1">
-                  This is a mock login page. Enter any registered email and password.
+              <div className="w-full">
+                <p className="text-blue-800 font-medium mb-2">Example Login Credentials</p>
+                <p className="text-blue-600 text-sm mb-3">
+                  Use these credentials to test the login functionality:
                 </p>
+                <div className="bg-white rounded-lg p-3 border border-blue-200">
+                  <div className="space-y-2 text-sm">
+                    <div className="flex items-center">
+                      <span className="text-blue-700 font-medium w-20">Email:</span>
+                      <code className="text-blue-900 bg-blue-100 px-2 py-1 rounded">user@example.com</code>
+                    </div>
+                    <div className="flex items-center">
+                      <span className="text-blue-700 font-medium w-20">Password:</span>
+                      <code className="text-blue-900 bg-blue-100 px-2 py-1 rounded">password123</code>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
+
+          {/* Error Message */}
+          {errorMessage && (
+            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+              <div className="flex items-start">
+                <span className="text-2xl mr-3">❌</span>
+                <div>
+                  <p className="text-red-800 font-medium">Error</p>
+                  <p className="text-red-600 text-sm mt-1">
+                    {errorMessage}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Form */}
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
@@ -162,29 +205,6 @@ function Login() {
               ← Back to Home
             </Link>
           </div>
-        </div>
-
-        {/* Feature List */}
-        <div className="mt-6 bg-white rounded-lg shadow p-6">
-          <h3 className="font-semibold text-gray-900 mb-3">Features:</h3>
-          <ul className="space-y-2 text-sm text-gray-600">
-            <li className="flex items-center">
-              <span className="mr-2">✓</span>
-              Form validation with React Hook Form
-            </li>
-            <li className="flex items-center">
-              <span className="mr-2">✓</span>
-              Beautiful UI with Tailwind CSS
-            </li>
-            <li className="flex items-center">
-              <span className="mr-2">✓</span>
-              Responsive design for all devices
-            </li>
-            <li className="flex items-center">
-              <span className="mr-2">✓</span>
-              Accessible interface (ARIA labels)
-            </li>
-          </ul>
         </div>
       </div>
     </div>

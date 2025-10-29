@@ -2,12 +2,14 @@ import {
   Injectable,
   ConflictException,
   InternalServerErrorException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { User } from './entities/user.entity';
 import { RegisterUserDto } from './dto/register-user.dto';
+import { LoginUserDto } from './dto/login-user.dto';
 
 @Injectable()
 export class UserService {
@@ -55,6 +57,43 @@ export class UserService {
         throw error;
       }
       throw new InternalServerErrorException('Error registering user');
+    }
+  }
+
+  async login(loginUserDto: LoginUserDto): Promise<any> {
+    const { email, password } = loginUserDto;
+
+    try {
+      // Find user by email
+      const user = await this.userRepository.findOne({ 
+        where: { email } 
+      });
+      
+      if (!user) {
+        throw new UnauthorizedException('Invalid email or password');
+      }
+
+      // Verify password
+      const isPasswordValid = await bcrypt.compare(password, user.password);
+      
+      if (!isPasswordValid) {
+        throw new UnauthorizedException('Invalid email or password');
+      }
+
+      // Return user without password
+      return {
+        message: 'Login successful',
+        user: {
+          id: user.id,
+          email: user.email,
+          createdAt: user.createdAt,
+        },
+      };
+    } catch (error) {
+      if (error instanceof UnauthorizedException) {
+        throw error;
+      }
+      throw new InternalServerErrorException('Error during login');
     }
   }
 

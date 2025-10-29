@@ -15,6 +15,11 @@ export const userAPI = {
     return response.data;
   },
   
+  login: async (credentials) => {
+    const response = await api.post('/user/login', credentials);
+    return response.data;
+  },
+  
   getAllUsers: async () => {
     const response = await api.get('/user');
     return response.data;
